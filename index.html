@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#c7e8ff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="目标待办" />
+  <title>目标 & 待办</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <style>
+    :root{
+      --bg1:#dff1ff;
+      --bg2:#fff3f8;
+      --bg3:#eefcff;
+      --card:rgba(255,255,255,.82);
+      --border:rgba(255,255,255,.72);
+      --text:#4b5563;
+      --muted:#7b8794;
+      --blue:#bfe6ff;
+      --pink:#ffd6e7;
+      --sky:#dff3ff;
+      --green:#dff7e7;
+      --rose:#ffe9ee;
+      --shadow:0 10px 30px rgba(148,163,184,.16);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{
+      margin:0;
+      font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+      color:var(--text);
+      background: linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+      min-height:100vh;
+    }
+    .app{max-width:460px;margin:0 auto;padding:16px 16px 110px;min-height:100vh}
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:28px;
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .header{padding:16px;display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .title{font-size:28px;font-weight:700}
+    .badge{
+      width:52px;height:52px;border-radius:18px;
+      display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,var(--blue),var(--pink));
+      font-size:26px;
+    }
+    .tabs{display:flex;gap:10px;margin-bottom:16px}
+    .tab{
+      flex:1;border:none;background:rgba(255,255,255,.55);
+      border:1px solid var(--border);border-radius:18px;
+      padding:12px 10px;color:#7a8793;font-size:14px;cursor:pointer;
+    }
+    .tab.active{background:#fff;color:var(--text);box-shadow:0 6px 16px rgba(148,163,184,.12)}
+    .page{display:none}
+    .page.active{display:block}
+    .toolbar{display:flex;justify-content:flex-end;margin-bottom:12px}
+    .primary-btn,.secondary-btn,.ghost-btn,.icon-btn{
+      border:none;cursor:pointer
+    }
+    .primary-btn{
+      background:linear-gradient(90deg,var(--blue),var(--pink));
+      color:var(--text);border-radius:18px;padding:11px 14px;font-size:14px;font-weight:600;
+    }
+    .secondary-btn{
+      background:rgba(255,255,255,.72);color:var(--text);border-radius:18px;padding:10px 12px;font-size:13px;
+    }
+    .ghost-btn{
+      background:transparent;color:var(--muted);padding:8px 0;font-size:14px
+    }
+    .icon-btn{
+      width:32px;height:32px;border-radius:999px;background:var(--rose);display:flex;align-items:center;justify-content:center;
+      font-size:15px;
+    }
+    .goal-item,.task-item,.month-item{padding:16px;margin-bottom:12px}
+    .row-between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .label{font-size:14px;color:var(--muted);margin-bottom:8px}
+    textarea,input{
+      width:100%;border:1px solid #e5eef5;background:rgba(255,255,255,.92);border-radius:18px;
+      padding:12px 14px;font-size:15px;color:var(--text);outline:none;
+    }
+    textarea{min-height:92px;resize:vertical}
+    .month-head{
+      display:flex;align-items:center;justify-content:space-between;padding:14px 16px;margin-bottom:12px
+    }
+    .month-arrow{
+      width:40px;height:40px;border:none;border-radius:16px;background:#edf8ff;font-size:22px;cursor:pointer;color:var(--text)
+    }
+    .month-arrow.next{background:#fff0f6}
+    .composer{padding:16px;margin-bottom:12px}
+    .duration{
+      flex:1;display:flex;align-items:center;justify-content:space-between;border-radius:18px;
+      background:#eef9ff;padding:10px 12px;gap:12px
+    }
+    .duration-controls{display:flex;align-items:center;gap:8px}
+    .duration-controls button{
+      width:32px;height:32px;border:none;border-radius:999px;background:#fff;font-size:18px;cursor:pointer;color:var(--text)
+    }
+    .composer-actions{display:flex;gap:10px;margin-top:10px}
+    .calendar-card{padding:16px;margin-bottom:12px}
+    .weekdays,.calendar-grid{
+      display:grid;grid-template-columns:repeat(7,1fr);gap:8px
+    }
+    .weekdays{font-size:12px;color:var(--muted);text-align:center;margin-bottom:10px}
+    .calendar-cell{
+      height:58px;border-radius:18px;border:1px solid var(--border);background:rgba(255,255,255,.75);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;cursor:pointer;color:var(--text)
+    }
+    .calendar-cell.empty{background:rgba(255,255,255,.35);cursor:default}
+    .calendar-cell.selected{background:#cfeeff;border-color:#a6dafc}
+    .calendar-note{font-size:10px;color:var(--muted);margin-top:2px}
+    .filter-row{display:flex;gap:8px;overflow:auto;padding-bottom:4px;margin-bottom:12px}
+    .filter-btn{
+      border:none;border-radius:18px;padding:10px 14px;background:rgba(255,255,255,.72);
+      border:1px solid var(--border);color:var(--muted);white-space:nowrap;cursor:pointer
+    }
+    .filter-btn.active{background:linear-gradient(90deg,var(--blue),var(--pink));color:var(--text)}
+    .task-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 4px;margin-bottom:12px}
+    .task-bar .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    .task-item{display:flex;align-items:flex-start;gap:12px}
+    .check-btn{
+      width:24px;height:24px;border:none;border-radius:999px;background:#dff3ff;cursor:pointer;flex:0 0 auto;margin-top:2px
+    }
+    .check-btn.done{background:var(--green)}
+    .task-text{font-size:16px;color:var(--text)}
+    .task-text.done{text-decoration:line-through;color:#a0a8b0}
+    .task-meta{font-size:12px;color:var(--muted);margin-top:6px}
+    .empty{padding:28px 18px;text-align:center;color:var(--muted)}
+    .bottom-nav{
+      position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(430px,calc(100% - 24px));z-index:20
+    }
+    .bottom-nav-inner{
+      display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px;border-radius:26px;
+      border:1px solid var(--border);background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+      box-shadow:0 10px 30px rgba(148,163,184,.2)
+    }
+    .bottom-btn{
+      border:none;background:transparent;border-radius:18px;padding:10px 8px;color:var(--muted);cursor:pointer
+    }
+    .bottom-btn.active{background:linear-gradient(90deg,var(--blue),var(--pink));color:var(--text)}
+    .bottom-btn .icon{display:block;font-size:18px;margin-bottom:2px}
+    .hint{margin-top:16px;text-align:center;font-size:12px;color:var(--muted)}
+    @media (max-width:380px){
+      .title{font-size:24px}
+      .task-bar{align-items:flex-start;flex-direction:column}
+      .task-bar .actions{justify-content:flex-start}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card header">
+      <div class="title">目标 & 待办</div>
+      <div class="badge">✦</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab" data-page="year">🎯 全年目标</button>
+      <button class="tab" data-page="month">📅 每月目标</button>
+      <button class="tab active" data-page="todo">☰ 每日待办</button>
+    </div>
+
+    <section class="page" id="page-year">
+      <div class="toolbar">
+        <button class="primary-btn" id="addYearGoalBtn">＋ 新增目标</button>
+      </div>
+      <div id="yearGoalsList"></div>
+    </section>
+
+    <section class="page" id="page-month">
+      <div class="card month-head">
+        <button class="month-arrow" id="monthPrevBtn">‹</button>
+        <div id="monthTitle" style="font-weight:600"></div>
+        <button class="month-arrow next" id="monthNextBtn">›</button>
+      </div>
+      <div id="monthGoalsList"></div>
+    </section>
+
+    <section class="page active" id="page-todo">
+      <div class="card month-head">
+        <button class="month-arrow" id="dayPrevBtn">‹</button>
+        <div id="dayTitle" style="font-weight:600"></div>
+        <button class="month-arrow next" id="dayNextBtn">›</button>
+      </div>
+
+      <div class="card composer">
+        <input id="taskInput" placeholder="输入今天要做的事" />
+        <div class="composer-actions">
+          <div class="duration">
+            <span style="font-size:14px;color:var(--muted)">持续天数</span>
+            <div class="duration-controls">
+              <button id="durationMinusBtn">-</button>
+              <span id="durationValue" style="width:28px;text-align:center;font-weight:600">1</span>
+              <button id="durationPlusBtn">+</button>
+            </div>
+          </div>
+          <button class="primary-btn" id="addTaskBtn">＋ 新增</button>
+        </div>
+      </div>
+
+      <div class="card calendar-card">
+        <div style="font-size:16px;font-weight:600;margin-bottom:10px">本月日历</div>
+        <div class="weekdays">
+          <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+      </div>
+
+      <div class="filter-row">
+        <button class="filter-btn active" data-filter="today">今天</button>
+        <button class="filter-btn" data-filter="week">本周</button>
+        <button class="filter-btn" data-filter="month">本月</button>
+      </div>
+
+      <div class="task-bar">
+        <div id="taskFilterLabel" style="font-size:14px;color:var(--muted)">当前显示今天任务</div>
+        <div class="actions">
+          <button class="secondary-btn" id="toggleDoneBtn">隐藏已完成</button>
+          <button class="secondary-btn" id="clearDoneBtn">一键清除已完成</button>
+        </div>
+      </div>
+
+      <div id="tasksList"></div>
+    </section>
+
+    <div class="hint">
+      <div id="swipeHint">支持左右滑动切换：全年目标 / 每月目标 / 每日待办</div>
+      <div>数据自动保存在本机浏览器里</div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="bottom-btn" data-page="year"><span class="icon">🎯</span><span>全年目标</span></button>
+      <button class="bottom-btn" data-page="month"><span class="icon">📅</span><span>每月目标</span></button>
+      <button class="bottom-btn active" data-page="todo"><span class="icon">☰</span><span>每日待办</span></button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "goal_todo_pwa_data_v1";
+    const initialData = {
+      yearGoals: [""],
+      monthGoals: {},
+      tasks: []
+    };
+
+    const state = {
+      data: loadData(),
+      selectedDate: formatDate(new Date()),
+      currentPage: "todo",
+      durationDays: 1,
+      showDone: true,
+      taskFilter: "today",
+      touched: false,
+      touchStartX: 0,
+      touchEndX: 0,
+    };
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(initialData);
+        const parsed = JSON.parse(raw);
+        return {
+          yearGoals: Array.isArray(parsed.yearGoals) && parsed.yearGoals.length ? parsed.yearGoals : [""],
+          monthGoals: parsed.monthGoals && typeof parsed.monthGoals === "object" ? parsed.monthGoals : {},
+          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : []
+        };
+      } catch {
+        return structuredClone(initialData);
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+    }
+
+    function structuredClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function createId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return `${Date.now()}-${Math.random().toString(36).slice(2,10)}`;
+    }
+
+    function formatDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDate(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(dateStr, days) {
+      const d = parseDate(dateStr);
+      d.setDate(d.getDate() + days);
+      return formatDate(d);
+    }
+
+    function isBetween(target, start, end) {
+      return target >= start && target <= end;
+    }
+
+    function sameMonth(dateStr, year, monthIndex) {
+      const d = parseDate(dateStr);
+      return d.getFullYear() === year && d.getMonth() === monthIndex;
+    }
+
+    function getMonthGrid(year, monthIndex) {
+      const first = new Date(year, monthIndex, 1);
+      const startDay = first.getDay();
+      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+      const cells = [];
+      for (let i = 0; i < startDay; i += 1) cells.push(null);
+      for (let d = 1; d <= daysInMonth; d += 1) cells.push(new Date(year, monthIndex, d));
+      while (cells.length % 7 !== 0) cells.push(null);
+      return cells;
+    }
+
+    function monthLabel(date) {
+      return `${date.getFullYear()}年${date.getMonth() + 1}月`;
+    }
+
+    function dayLabel(dateStr) {
+      const d = parseDate(dateStr);
+      const week = ["日","一","二","三","四","五","六"][d.getDay()];
+      return `${d.getMonth() + 1}月${d.getDate()}日 周${week}`;
+    }
+
+    function getMonthKey(dateStr) {
+      const d = parseDate(dateStr);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+    }
+
+    function getMonthGoals(dateStr) {
+      const key = getMonthKey(dateStr);
+      return state.data.monthGoals[key] || ["", "", ""];
+    }
+
+    function sortTasks(tasks) {
+      return [...tasks].sort((a,b) => {
+        if (a.done === b.done) return a.createdAt - b.createdAt;
+        return a.done ? 1 : -1;
+      });
+    }
+
+    function visibleTasksByFilter() {
+      const selectedDate = state.selectedDate;
+      const selected = parseDate(selectedDate);
+
+      let tasks;
+      if (state.taskFilter === "today") {
+        tasks = state.data.tasks.filter(t => isBetween(selectedDate, t.startDate, t.endDate));
+      } else if (state.taskFilter === "week") {
+        const dates = [];
+        for (let i = 0; i < 7; i += 1) dates.push(addDays(selectedDate, i));
+        tasks = state.data.tasks.filter(t => dates.some(d => isBetween(d, t.startDate, t.endDate)));
+      } else {
+        const total = new Date(selected.getFullYear(), selected.getMonth()+1, 0).getDate();
+        const dates = Array.from({length: total}, (_, i) => formatDate(new Date(selected.getFullYear(), selected.getMonth(), i+1)));
+        tasks = state.data.tasks.filter(t => dates.some(d => isBetween(d, t.startDate, t.endDate)));
+      }
+
+      const list = sortTasks(tasks);
+      return list.filter(t => state.showDone || !t.done);
+    }
+
+    function monthTaskCountMap() {
+      const selected = parseDate(state.selectedDate);
+      const map = {};
+      state.data.tasks.forEach(t => {
+        let cur = t.startDate;
+        while (cur <= t.endDate) {
+          if (sameMonth(cur, selected.getFullYear(), selected.getMonth()) && !t.done) {
+            map[cur] = (map[cur] || 0) + 1;
+          }
+          cur = addDays(cur, 1);
+        }
+      });
+      return map;
+    }
+
+    function setPage(page) {
+      state.currentPage = page;
+      document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
+      document.getElementById(`page-${page}`).classList.add("active");
+
+      document.querySelectorAll(".tab, .bottom-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.page === page);
+      });
+    }
+
+    function renderYearGoals() {
+      const wrap = document.getElementById("yearGoalsList");
+      wrap.innerHTML = "";
+      state.data.yearGoals.forEach((goal, index) => {
+        const card = document.createElement("div");
+        card.className = "card goal-item";
+        card.innerHTML = `
+          <div class="row-between label">
+            <span>年度目标 ${index + 1}</span>
+            <button class="icon-btn" type="button" data-index="${index}" title="删除">🗑</button>
+          </div>
+          <textarea placeholder="例如：结婚 / 评职称 / 副业推进">${escapeHtml(goal)}</textarea>
+        `;
+        const textarea = card.querySelector("textarea");
+        textarea.addEventListener("input", (e) => {
+          state.data.yearGoals[index] = e.target.value;
+          saveData();
+        });
+        const delBtn = card.querySelector(".icon-btn");
+        delBtn.addEventListener("click", () => {
+          state.data.yearGoals.splice(index, 1);
+          if (!state.data.yearGoals.length) state.data.yearGoals = [""];
+          saveData();
+          renderYearGoals();
+        });
+        wrap.appendChild(card);
+      });
+    }
+
+    function renderMonthGoals() {
+      const wrap = document.getElementById("monthGoalsList");
+      wrap.innerHTML = "";
+      const goals = getMonthGoals(state.selectedDate);
+      document.getElementById("monthTitle").textContent = monthLabel(parseDate(state.selectedDate));
+
+      goals.forEach((goal, index) => {
+        const card = document.createElement("div");
+        card.className = "card month-item";
+        card.innerHTML = `
+          <div class="label">月目标 ${index + 1}</div>
+          <textarea placeholder="${index === 0 ? "例如：完成 4 次运动" : index === 1 ? "例如：整理 1 份评职称材料" : "例如：发布 4 条内容"}">${escapeHtml(goal)}</textarea>
+        `;
+        const textarea = card.querySelector("textarea");
+        textarea.addEventListener("input", (e) => {
+          const key = getMonthKey(state.selectedDate);
+          const current = getMonthGoals(state.selectedDate).slice();
+          current[index] = e.target.value;
+          state.data.monthGoals[key] = current;
+          saveData();
+        });
+        wrap.appendChild(card);
+      });
+    }
+
+    function renderCalendar() {
+      document.getElementById("dayTitle").textContent = dayLabel(state.selectedDate);
+      const selected = parseDate(state.selectedDate);
+      const grid = document.getElementById("calendarGrid");
+      grid.innerHTML = "";
+      const cells = getMonthGrid(selected.getFullYear(), selected.getMonth());
+      const counts = monthTaskCountMap();
+
+      cells.forEach((d, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        if (!d) {
+          btn.className = "calendar-cell empty";
+          btn.disabled = true;
+          grid.appendChild(btn);
+          return;
+        }
+        const ds = formatDate(d);
+        const count = counts[ds] || 0;
+        btn.className = `calendar-cell${ds === state.selectedDate ? " selected" : ""}`;
+        btn.innerHTML = `<span>${d.getDate()}</span>${count ? `<span class="calendar-note">待办${count}</span>` : ""}`;
+        btn.addEventListener("click", () => {
+          state.selectedDate = ds;
+          renderAll();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function filterLabelText() {
+      if (state.taskFilter === "today") return "当前显示今天任务";
+      if (state.taskFilter === "week") return "当前显示本周任务";
+      return "当前显示本月任务";
+    }
+
+    function renderTasks() {
+      document.getElementById("taskFilterLabel").textContent = filterLabelText();
+      document.getElementById("toggleDoneBtn").textContent = state.showDone ? "隐藏已完成" : "显示已完成";
+
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.filter === state.taskFilter);
+      });
+
+      const list = document.getElementById("tasksList");
+      list.innerHTML = "";
+      const tasks = visibleTasksByFilter();
+
+      if (!tasks.length) {
+        const empty = document.createElement("div");
+        empty.className = "card empty";
+        empty.textContent = state.taskFilter === "today" ? "这一天还没有待办，先加一条吧。" : "当前筛选范围还没有待办。";
+        list.appendChild(empty);
+        return;
+      }
+
+      tasks.forEach(task => {
+        const item = document.createElement("div");
+        item.className = "card task-item";
+        item.innerHTML = `
+          <button type="button" class="check-btn${task.done ? " done" : ""}" title="完成">${task.done ? "✓" : ""}</button>
+          <div style="flex:1;min-width:0">
+            <div class="task-text${task.done ? " done" : ""}">${escapeHtml(task.text)}</div>
+            <div class="task-meta">${task.startDate === task.endDate ? `当日任务 · ${task.startDate}` : `持续任务 · ${task.startDate} ～ ${task.endDate}`}</div>
+          </div>
+          <button type="button" class="icon-btn" title="删除">🗑</button>
+        `;
+        item.querySelector(".check-btn").addEventListener("click", () => {
+          const found = state.data.tasks.find(t => t.id === task.id);
+          if (found) found.done = !found.done;
+          saveData();
+          renderAll();
+        });
+        item.querySelector(".icon-btn").addEventListener("click", () => {
+          state.data.tasks = state.data.tasks.filter(t => t.id !== task.id);
+          saveData();
+          renderAll();
+        });
+        list.appendChild(item);
+      });
+    }
+
+    function renderDuration() {
+      document.getElementById("durationValue").textContent = String(state.durationDays);
+    }
+
+    function renderAll() {
+      renderYearGoals();
+      renderMonthGoals();
+      renderCalendar();
+      renderTasks();
+      renderDuration();
+      setPage(state.currentPage);
+    }
+
+    function addTask() {
+      const input = document.getElementById("taskInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const days = Math.max(1, Number(state.durationDays) || 1);
+      state.data.tasks.unshift({
+        id: createId(),
+        text,
+        startDate: state.selectedDate,
+        endDate: addDays(state.selectedDate, days - 1),
+        done: false,
+        createdAt: Date.now()
+      });
+      input.value = "";
+      state.durationDays = 1;
+      saveData();
+      renderAll();
+    }
+
+    function clearCompletedByFilter() {
+      const selected = parseDate(state.selectedDate);
+      let dates = [];
+      if (state.taskFilter === "today") {
+        dates = [state.selectedDate];
+      } else if (state.taskFilter === "week") {
+        for (let i = 0; i < 7; i += 1) dates.push(addDays(state.selectedDate, i));
+      } else {
+        const total = new Date(selected.getFullYear(), selected.getMonth() + 1, 0).getDate();
+        for (let i = 1; i <= total; i += 1) dates.push(formatDate(new Date(selected.getFullYear(), selected.getMonth(), i)));
+      }
+      state.data.tasks = state.data.tasks.filter(t => {
+        if (!t.done) return true;
+        return !dates.some(d => isBetween(d, t.startDate, t.endDate));
+      });
+      saveData();
+      renderAll();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function bindEvents() {
+      document.querySelectorAll(".tab, .bottom-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          setPage(btn.dataset.page);
+        });
+      });
+
+      document.getElementById("addYearGoalBtn").addEventListener("click", () => {
+        state.data.yearGoals.push("");
+        saveData();
+        renderYearGoals();
+      });
+
+      document.getElementById("monthPrevBtn").addEventListener("click", () => {
+        const d = parseDate(state.selectedDate);
+        state.selectedDate = formatDate(new Date(d.getFullYear(), d.getMonth() - 1, 1));
+        renderAll();
+      });
+
+      document.getElementById("monthNextBtn").addEventListener("click", () => {
+        const d = parseDate(state.selectedDate);
+        state.selectedDate = formatDate(new Date(d.getFullYear(), d.getMonth() + 1, 1));
+        renderAll();
+      });
+
+      document.getElementById("dayPrevBtn").addEventListener("click", () => {
+        state.selectedDate = addDays(state.selectedDate, -1);
+        renderAll();
+      });
+
+      document.getElementById("dayNextBtn").addEventListener("click", () => {
+        state.selectedDate = addDays(state.selectedDate, 1);
+        renderAll();
+      });
+
+      document.getElementById("durationMinusBtn").addEventListener("click", () => {
+        state.durationDays = Math.max(1, state.durationDays - 1);
+        renderDuration();
+      });
+
+      document.getElementById("durationPlusBtn").addEventListener("click", () => {
+        state.durationDays += 1;
+        renderDuration();
+      });
+
+      document.getElementById("addTaskBtn").addEventListener("click", addTask);
+      document.getElementById("taskInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") addTask();
+      });
+
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.taskFilter = btn.dataset.filter;
+          renderTasks();
+        });
+      });
+
+      document.getElementById("toggleDoneBtn").addEventListener("click", () => {
+        state.showDone = !state.showDone;
+        renderTasks();
+      });
+
+      document.getElementById("clearDoneBtn").addEventListener("click", clearCompletedByFilter);
+
+      const app = document.querySelector(".app");
+      app.addEventListener("touchstart", (e) => {
+        state.touchStartX = e.changedTouches[0].clientX;
+      }, {passive:true});
+      app.addEventListener("touchend", (e) => {
+        state.touchEndX = e.changedTouches[0].clientX;
+        const diff = state.touchStartX - state.touchEndX;
+        if (Math.abs(diff) < 60) return;
+        state.touched = true;
+        document.getElementById("swipeHint").textContent = "可左右滑动切换页面";
+        const order = ["year", "month", "todo"];
+        const idx = order.indexOf(state.currentPage);
+        if (diff > 0 && idx < order.length - 1) setPage(order[idx + 1]);
+        if (diff < 0 && idx > 0) setPage(order[idx - 1]);
+      }, {passive:true});
+    }
+
+    function runSelfTests() {
+      const tests = [
+        { name: "formatDate returns yyyy-mm-dd", pass: formatDate(new Date(2026, 3, 15)) === "2026-04-15" },
+        { name: "addDays crosses month boundary", pass: addDays("2026-04-30", 1) === "2026-05-01" },
+        { name: "addDays supports negative values", pass: addDays("2026-05-01", -1) === "2026-04-30" },
+        { name: "isBetween includes endpoints", pass: isBetween("2026-04-15", "2026-04-15", "2026-04-20") && isBetween("2026-04-20", "2026-04-15", "2026-04-20") },
+        { name: "sameMonth detects correct month", pass: sameMonth("2026-04-15", 2026, 3) && !sameMonth("2026-05-01", 2026, 3) },
+        { name: "getMonthGrid returns complete weeks", pass: getMonthGrid(2026, 3).length % 7 === 0 },
+        { name: "createId returns string", pass: typeof createId() === "string" && createId().length > 0 },
+        { name: "year goals default to at least one item", pass: Array.isArray(initialData.yearGoals) && initialData.yearGoals.length >= 1 }
+      ];
+      const failed = tests.filter(t => !t.pass);
+      if (failed.length) throw new Error("Self tests failed: " + failed.map(t => t.name).join(", "));
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+
+    runSelfTests();
+    bindEvents();
+    renderAll();
+  </script>
+</body>
+</html>

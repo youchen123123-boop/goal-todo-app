@@ -1,0 +1,19 @@
+{
+  "name": "目标待办",
+  "short_name": "目标待办",
+  "description": "年度目标、月目标和每日待办记录工具",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff5f9",
+  "theme_color": "#c7e8ff",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
